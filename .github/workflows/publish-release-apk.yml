@@ -1,13 +1,11 @@
 name: Publish Ice Age 3 Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-release-apk.yml"
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Existing GitHub Release tag
-        required: true
-        default: v1.0.0
-        type: string
 
 permissions:
   contents: write
@@ -22,18 +20,16 @@ jobs:
           sudo apt-get install -y megatools
 
       - name: Download APK from MEGA
-        env:
-          MEGA_URL: ${{ secrets.MEGA_URL }}
         run: |
           set -euo pipefail
-          if [ -z "${MEGA_URL:-}" ]; then
-            echo "::error::Add the MEGA_URL repository secret before running this workflow."
-            exit 1
-          fi
-          megadl --path IceAge3-Android-v1.0.0.apk "$MEGA_URL"
-          test -s IceAge3-Android-v1.0.0.apk
-          unzip -t IceAge3-Android-v1.0.0.apk
-          unzip -l IceAge3-Android-v1.0.0.apk | grep -q 'AndroidManifest.xml'
+          MEGA_URL="https://mega.nz/file/Ph4DUTDK#tuCve6TcO9NmgGBOPWLVdBKfQQpXGfkZfLaja61BfHY"
+          megadl --path . "$MEGA_URL"
+          downloaded="$(find . -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$downloaded"
+          mv "$downloaded" Ice-age-3-v1.0.0.apk
+          test -s Ice-age-3-v1.0.0.apk
+          unzip -t Ice-age-3-v1.0.0.apk
+          unzip -l Ice-age-3-v1.0.0.apk | grep -q 'AndroidManifest.xml'
           echo "APK archive integrity and Android manifest check passed."
 
       - name: Write release description
@@ -167,7 +163,7 @@ jobs:
       - name: Update release notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
+          TAG: v1.0.0
         run: |
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
             --title "Ice Age 3 Android Port — v1.0.0" \
@@ -178,5 +174,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
         run: |
-          gh release upload "$TAG" IceAge3-Android-v1.0.0.apk \
+          gh release upload "$TAG" Ice-age-3-v1.0.0.apk \
             --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Remove temporary workflow
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/publish-release-apk.yml" --jq .sha)"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/contents/.github/workflows/publish-release-apk.yml" \
+            -f message="Remove temporary release publishing workflow" \
+            -f sha="$sha" \
+            -f branch=main
