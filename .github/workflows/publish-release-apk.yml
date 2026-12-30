@@ -1,3 +1,4 @@
+# Temporary one-time release publisher; deletes itself after a successful upload.
 name: Publish Ice Age 3 Android APK
 
 on:
