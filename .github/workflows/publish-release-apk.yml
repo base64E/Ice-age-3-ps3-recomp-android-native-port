@@ -1,0 +1,182 @@
+name: Publish Ice Age 3 Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install MEGA downloader
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y megatools
+
+      - name: Download APK from MEGA
+        env:
+          MEGA_URL: ${{ secrets.MEGA_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA_URL:-}" ]; then
+            echo "::error::Add the MEGA_URL repository secret before running this workflow."
+            exit 1
+          fi
+          megadl --path IceAge3-Android-v1.0.0.apk "$MEGA_URL"
+          test -s IceAge3-Android-v1.0.0.apk
+          unzip -t IceAge3-Android-v1.0.0.apk
+          unzip -l IceAge3-Android-v1.0.0.apk | grep -q 'AndroidManifest.xml'
+          echo "APK archive integrity and Android manifest check passed."
+
+      - name: Write release description
+        run: |
+          cat > release-notes.md <<'EOF'
+          # Ice Age 3 Android Port — v1.0.0
+
+          The first versioned release of the native Android ARM64 port of Ice Age 3.
+
+          ## What's New
+
+          - Native Android ARM64 application.
+          - PS3 PowerPC (PPU/SPU) static recompilation infrastructure.
+          - Vulkan rendering integration.
+          - Dynamic resolution scaling.
+          - Customizable touchscreen controls.
+          - Gamepad, keyboard, and mouse support.
+          - Save import and export through Android Storage Access Framework.
+          - Automatic save backups.
+          - Runtime diagnostics and graphics settings.
+
+          ## Graphics Settings
+
+          - 640×360
+          - 960×540
+          - 1280×720
+          - 1920×1080
+          - VSync, screen rotation, and graphics scaling options.
+
+          ## Language Support
+
+          The game currently supports Russian only. English and Kazakh language support are planned for future updates.
+
+          ## Important
+
+          This is an unofficial fan project and is not affiliated with or endorsed by Activision, Blue Sky Studios, or other rights holders. The APK should contain only the Android port application; original game data is not included. Users must provide their own legally obtained game files.
+
+          ## Installation
+
+          Download the APK asset attached to this release and install it on an Android ARM64 device. Compatibility and performance depend on the device, GPU, memory, and graphics driver.
+
+          ## Licenses
+
+          - ps3recomp — MIT License (Ned Heller / sp00nznet).
+
+          ---
+
+          # Ice Age 3 — Android порты
+
+          Ice Age 3 ойынының Android ARM64 құрылғыларына арналған алғашқы нұсқасы.
+
+          ## Жаңалықтар
+
+          - Android ARM64 үшін төл қолданба.
+          - PS3 PowerPC (PPU/SPU) кодын статикалық қайта компиляциялау инфрақұрылымы.
+          - Vulkan графикалық жүйесінің интеграциясы.
+          - Ажыратымдылықты динамикалық реттеу.
+          - Баптауға болатын сенсорлық басқару.
+          - Геймпад, пернетақта және тінтуірді қолдау.
+          - Android Storage Access Framework арқылы сақтау файлдарын импорттау және экспорттау.
+          - Сақтау файлдарының автоматты резервтік көшірмесі.
+          - Runtime диагностикасы мен графикалық баптаулар.
+
+          ## Графикалық баптаулар
+
+          - 640×360
+          - 960×540
+          - 1280×720
+          - 1920×1080
+          - VSync, экран бағыты және графикалық масштабтау параметрлері.
+
+          ## Тілдік қолдау
+
+          Қазіргі уақытта ойында тек орыс тілі қолжетімді. Болашақ жаңартуларда ағылшын және қазақ тілдерін қосу жоспарланған.
+
+          ## Маңызды ақпарат
+
+          Бұл — Activision, Blue Sky Studios немесе басқа құқық иелерімен байланысы жоқ бейресми фанаттық жоба. APK құрамына тек Android портының қолданбасы кіруі тиіс, түпнұсқа ойын файлдары қосылмайды. Пайдаланушылар ойын файлдарын заңды түрде өздері қамтамасыз етуі керек.
+
+          ## Орнату
+
+          Осы релизге тіркелген APK файлын жүктеп алып, Android ARM64 құрылғысына орнатыңыз. Үйлесімділік пен өнімділік құрылғының процессорына, GPU-ына, жедел жадына және графикалық драйверіне байланысты.
+
+          ## Лицензиялар
+
+          - ps3recomp — MIT лицензиясы (Ned Heller / sp00nznet).
+
+          ---
+
+          # Ice Age 3 — Android-порт
+
+          Первый версионированный релиз нативного порта Ice Age 3 для Android ARM64.
+
+          ## Что нового
+
+          - Нативное приложение для Android ARM64.
+          - Инфраструктура статической перекомпиляции PS3 PowerPC (PPU/SPU).
+          - Интеграция графического API Vulkan.
+          - Динамическое масштабирование разрешения.
+          - Настраиваемое сенсорное управление.
+          - Поддержка геймпадов, клавиатуры и мыши.
+          - Импорт и экспорт сохранений через Android Storage Access Framework.
+          - Автоматическое резервное копирование сохранений.
+          - Диагностика runtime и настройки графики.
+
+          ## Настройки графики
+
+          - 640×360
+          - 960×540
+          - 1280×720
+          - 1920×1080
+          - Настройки VSync, ориентации экрана и графического масштабирования.
+
+          ## Поддержка языков
+
+          В настоящее время в игре доступен только русский язык. Английский и казахский языки планируется добавить в будущих обновлениях.
+
+          ## Важно
+
+          Это неофициальный фанатский проект, не связанный с Activision, Blue Sky Studios или другими правообладателями и не одобренный ими. APK должен содержать только приложение Android-порта; оригинальные игровые файлы не включены. Пользователь должен самостоятельно предоставить законно полученные файлы игры.
+
+          ## Установка
+
+          Скачайте APK-файл из вложений этого релиза и установите его на устройство Android ARM64. Совместимость и производительность зависят от устройства, графического процессора, объёма оперативной памяти и драйвера.
+
+          ## Лицензии
+
+          - ps3recomp — лицензия MIT (Ned Heller / sp00nznet).
+          EOF
+
+      - name: Update release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "Ice Age 3 Android Port — v1.0.0" \
+            --notes-file release-notes.md
+
+      - name: Upload APK to existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release upload "$TAG" IceAge3-Android-v1.0.0.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
