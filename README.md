@@ -63,6 +63,10 @@ This project is an independent, unofficial fan-made project and is not affiliate
 
 Game files are not included. Users must provide their own legally obtained game files.
 
+## Licenses
+
+- `ps3recomp` — MIT License (Ned Heller / sp00nznet).
+
 ---
 
 🇰🇿 Ice Age 3 — Android порты
